@@ -1461,27 +1461,29 @@
 
     <!-- NAVBAR -->
     <nav class="navbar">
-      <div class="nav-logo">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-        >
-          <path
-            d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7L12 2z"
-            stroke="var(--accent-blue)"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M9 12l2 2 4-4"
-            stroke="var(--accent-blue)"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        <span>Cyber<span class="accent">Shield</span></span>
-      </div>
+      <a href="#home">
+        <div class="nav-logo">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path
+              d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7L12 2z"
+              stroke="var(--accent-blue)"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M9 12l2 2 4-4"
+              stroke="var(--accent-blue)"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>Cyber<span class="accent">Shield</span></span>
+        </div></a
+      >
       <ul class="nav-links">
         <li><a href="#home" class="active">Home</a></li>
         <li><a href="#tips">Tips</a></li>
@@ -1547,10 +1549,24 @@
             interactive learning.
           </p>
           <div class="hero-btns">
-            <button class="btn btn-primary" onclick="scrollTo('#tips')">
+            <button
+              class="btn btn-primary"
+              onclick="
+                document
+                  .getElementById('tips')
+                  .scrollIntoView({ behavior: 'smooth' })
+              "
+            >
               ⚡ Start Learning
             </button>
-            <button class="btn btn-secondary" onclick="scrollTo('#quiz')">
+            <button
+              class="btn btn-secondary"
+              onclick="
+                document
+                  .getElementById('quiz')
+                  .scrollIntoView({ behavior: 'smooth' })
+              "
+            >
               🎯 Take the Quiz
             </button>
           </div>
@@ -2351,6 +2367,33 @@
                 Send Another
               </button>
             </div>
+            <div class="form-success" id="formError" style="display: none">
+              <div style="font-size: 2.5rem; margin-bottom: 1rem">❌</div>
+              <strong style="color: #ef4444; font-size: 1.1rem"
+                >Transmission Failed</strong
+              >
+              <p
+                style="
+                  color: var(--text-muted);
+                  margin-top: 0.5rem;
+                  font-size: 0.88rem;
+                "
+                id="formErrorMsg"
+              >
+                Something went wrong. Please try again.
+              </p>
+              <button
+                class="btn btn-secondary"
+                onclick="resetForm()"
+                style="
+                  margin-top: 1.5rem;
+                  border-color: #ef4444;
+                  color: #ef4444;
+                "
+              >
+                Try Again
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -2803,7 +2846,7 @@
         document.getElementById("charCount").textContent = el.value.length;
       }
 
-      function submitForm() {
+      async function submitForm() {
         const fields = [
           "firstName",
           "emailInput",
@@ -2819,13 +2862,55 @@
           } else el.style.borderColor = "";
         });
         if (!valid) return;
-        document.getElementById("contactForm").style.display = "none";
-        document.getElementById("formSuccess").classList.add("show");
+
+        // ── Replace YOUR_FORM_ID with your actual Formspree form ID ──
+        const FORMSPREE_ID = "mzdkqkav";
+
+        const submitBtn = document.querySelector("#contactForm .btn-primary");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "🔄 Sending...";
+
+        const payload = {
+          firstName: document.getElementById("firstName").value.trim(),
+          lastName: document.getElementById("lastName").value.trim(),
+          email: document.getElementById("emailInput").value.trim(),
+          requestType: document.getElementById("requestType").value,
+          message: document.getElementById("messageInput").value.trim(),
+        };
+
+        try {
+          const res = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          document.getElementById("contactForm").style.display = "none";
+          if (res.ok) {
+            document.getElementById("formSuccess").classList.add("show");
+          } else {
+            const msg = data.errors
+              ? data.errors.map((e) => e.message).join(", ")
+              : "Submission failed. Please try again.";
+            document.getElementById("formErrorMsg").textContent = msg;
+            document.getElementById("formError").style.display = "flex";
+          }
+        } catch (err) {
+          document.getElementById("contactForm").style.display = "none";
+          document.getElementById("formErrorMsg").textContent =
+            "Network error — please check your connection and try again.";
+          document.getElementById("formError").style.display = "flex";
+        }
       }
 
       function resetForm() {
-        document.getElementById("contactForm").style.display = "block";
+        const form = document.getElementById("contactForm");
+        form.style.display = "block";
         document.getElementById("formSuccess").classList.remove("show");
+        document.getElementById("formError").style.display = "none";
         [
           "firstName",
           "lastName",
@@ -2834,8 +2919,12 @@
           "messageInput",
         ].forEach((f) => {
           document.getElementById(f).value = "";
+          document.getElementById(f).style.borderColor = "";
         });
         document.getElementById("charCount").textContent = "0";
+        const submitBtn = form.querySelector(".btn-primary");
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = "🔒 Send Securely";
       }
     </script>
 
